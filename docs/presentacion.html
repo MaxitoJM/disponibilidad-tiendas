@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<section><h1>Disponibilidad de tiendas: ver y preguntar</h1><p>Dashboard + chatbot · Maximiliano Jaramillo · Prueba AI Interns, 22 de diciembre de 2026</p></section>
+<section><h1>Disponibilidad de tiendas: ver y preguntar</h1><p>Dashboard + chatbot · Maximiliano Jaramillo · Prueba AI Interns, 22 de diciembre de 2026</p><p>Web: <a href="https://disponibilidad-tiendas.vercel.app">disponibilidad-tiendas.vercel.app</a><br>Código: <a href="https://github.com/MaxitoJM/disponibilidad-tiendas">github.com/MaxitoJM/disponibilidad-tiendas</a></p></section>
 <section><h1>Lo primero: entender el dato</h1><ul><li>201 CSV → 67.141 puntos, cada 10 s, del 1 al 11 de febrero</li><li>Una sola serie agregada: <b>no hay tiendas individuales ni zonas</b></li><li>Por eso el producto responde "cuándo y cuánto", y dice que no sabe "cuál tienda" ni "por qué"</li></ul></section>
 <section><h1>El hallazgo</h1><ul><li><b>10 de febrero, 15:26 a 16:39: hasta −70,9 % durante 74 minutos</b></li><li>Segunda caída: 8 de febrero, 18:32 a 18:38 (−44 %)</li><li>Demo en vivo</li></ul></section>
 <section><h1>Arquitectura</h1><p>CSV → limpieza → cálculos en Python → FastAPI → dashboard</p><ul><li>Chatbot: la IA <b>entiende</b>, el código <b>calcula</b>, la IA <b>redacta</b></li><li>Si la IA falla, reglas y texto generado por código</li><li>Cada respuesta muestra su cálculo</li></ul></section>
