@@ -10,7 +10,8 @@
   h1{font-size:clamp(28px,4.2vw,54px);margin:0 0 20px}
   li,p,td,th{font-size:clamp(16px,1.9vw,27px);line-height:1.55}
   td,th{text-align:left;padding:6px 18px 6px 0;vertical-align:top}
-  @media print{body{height:auto;overflow:visible}section{height:auto;min-height:95vh;break-after:page}}
+  @page{size:13.33in 7.5in;margin:0}
+  @media print{*{-webkit-print-color-adjust:exact}body{height:auto;overflow:visible}section{height:7.5in;overflow:hidden;break-after:page}section:last-child{break-after:auto}h1{font-size:40px}li,p,td,th{font-size:21px}}
 </style>
 </head>
 <body>
