@@ -39,4 +39,4 @@ Pruebas: `pip install -r requirements-dev.txt && pytest -q`. Evaluación del cha
 - El chatbot cubre 5 tipos de consulta.
 - Sin autenticación ni límite de peticiones.
 - Con 11 días, la línea base de "lo esperado" no separa bien por día de la semana.
-- La magnitud de la métrica (millones) sugiere un conteo acumulado del monitoreo; habría que confirmar su definición con el equipo dueño.
+- La magnitud de la métrica (millones) no parece un número de tiendas únicas; podría sumar varias observaciones del monitoreo por tienda (hipótesis sin confirmar). Habría que validar su definición con el equipo dueño.
