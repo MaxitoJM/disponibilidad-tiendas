@@ -35,7 +35,9 @@ def test_detecta_la_caida_del_10_de_febrero():
 def test_chat_sin_ia_responde_con_cifras():
     body = ask("Compara el 9 de febrero vs el 10 de febrero")
     assert body["source"] == "reglas"
-    assert set(body["result"]) == {"2026-02-09", "2026-02-10"}
+    assert set(body["result"]) == {"2026-02-09", "2026-02-10", "caidas_detectadas"}
+    assert body["result"]["caidas_detectadas"][0]["fecha"] == "2026-02-10"
+    assert "Atención: caída" in body["answer"]
 
 
 def test_chat_no_inventa_fuera_de_alcance():

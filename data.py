@@ -43,8 +43,8 @@ def summary(date_from: str, date_to: str, hour_from: int = 0, hour_to: int = 23)
     rows = select(date_from, date_to, hour_from, hour_to)
     if not rows:
         return None
-    # El minimo ignora el arranque de madrugada (la metrica parte de 0), salvo que el filtro sea solo eso.
-    operating = [r for r in rows if r[1] // 60 in HOURS] or rows
+    # El minimo se toma de 10:00 a 22:59: fuera de eso la metrica esta subiendo o bajando y el minimo no dice nada.
+    operating = [r for r in rows if 10 <= r[1] // 60 <= 22] or rows
     top, low = max(rows, key=lambda r: r[2]), min(operating, key=lambda r: r[2])
     return {
         "promedio": round(mean(r[2] for r in rows)),
