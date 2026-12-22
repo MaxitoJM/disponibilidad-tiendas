@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disponibilidad de tiendas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;background:#f7f7f8;color:#1f1f24}
+  main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+  @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+  header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+  h1{margin:0;font-size:22px} h2{margin:0 0 8px;font-size:15px}
+  .card{background:#fff;border:1px solid #e8e8ec;border-radius:14px;padding:14px;margin-bottom:12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+  .kpis .card{margin:0} .kpis b{font-size:24px;display:block} small{color:#6b6b76}
+  label{font-size:12px;color:#6b6b76;display:inline-block;margin-right:8px}
+  select,input,button{font:inherit;padding:7px 9px;border:1px solid #d6d6dc;border-radius:8px;background:#fff}
+  button{background:#ff441f;border:0;color:#fff;font-weight:600;cursor:pointer} button:disabled{opacity:.5}
+  table{border-collapse:collapse;width:100%;font-size:12px} td,th{padding:5px;text-align:center}
+  .scroll{overflow-x:auto}
+  aside{display:flex;flex-direction:column;height:calc(100vh - 110px);position:sticky;top:12px}
+  #log{flex:1;overflow-y:auto}
+  .msg{padding:8px 10px;border-radius:10px;margin:6px 0;background:#f1f1f4;white-space:pre-wrap;font-size:14px}
+  .me{background:#ffe8e3}
+  .chip{background:#fff;color:#ff441f;border:1px solid #ffc7bb;font-weight:400;font-size:12px;margin:2px}
+  details{font-size:11px;color:#6b6b76;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Disponibilidad de tiendas</h1><small>Tiendas visibles según monitoreo sintético · hora de Colombia</small></div>
+  <div>
+    <label>Desde <select id="from"></select></label><label>Hasta <select id="to"></select></label>
+    <label>Hora <select id="hf"></select></label><label>a <select id="ht"></select></label>
+  </div>
+</header>
+<div style="min-width:0">
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h2>Evolución en el tiempo</h2><div style="height:280px"><canvas id="chart"></canvas></div></div>
+  <div class="card"><h2>Mapa de calor: día × hora</h2><div class="scroll"><table id="heat"></table></div></div>
+  <div class="card"><h2>Incidentes detectados</h2><small>Caídas de más de 20 % frente a lo esperado para esa hora, durante 5 minutos o más (08:00–23:00).</small><div class="scroll"><table id="inc"></table></div></div>
+</div>
+<aside class="card">
+  <h2>Pregúntale a los datos</h2>
+  <div id="log" aria-live="polite"></div>
+  <div id="chips"></div>
+  <form id="form" style="display:flex;gap:6px"><input id="q" style="flex:1;min-width:0" maxlength="500" placeholder="Escribe tu pregunta" aria-label="Pregunta" required minlength="3"><button id="send">Enviar</button></form>
+</aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat("es-CO");
+const short = v => new Intl.NumberFormat("es-CO",{notation:"compact",maximumFractionDigits:2}).format(v);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const row = (cells, tag="td") => { const tr = el("tr"); cells.forEach(c => tr.append(el(tag, c))); return tr; };
+let chart;
+
+async function load() {
+  const p = new URLSearchParams({date_from:$("from").value, date_to:$("to").value, hour_from:$("hf").value, hour_to:$("ht").value});
+  const d = await (await fetch("/api/dashboard?" + p)).json();
+  const s = d.summary;
+  $("kpis").replaceChildren(...(s ? [
+    ["Promedio", short(s.promedio), "en el filtro"], ["Máximo", short(s.maximo), s.momento_maximo],
+    ["Peor caída", d.incidents.length ? "−"+d.incidents[0].caida_maxima_pct+" %" : "—", d.incidents.length ? d.incidents[0].fecha+" "+d.incidents[0].inicio : "sin incidentes"], ["Incidentes", d.incidents.length, "caídas sostenidas"],
+  ].map(([t,v,n]) => { const c = el("div", undefined, "card"); c.append(el("small",t), el("b",v), el("small",n)); return c; })
+    : [el("div","Sin datos para este filtro.","card")]));
+
+  if (window.Chart) {
+    chart?.destroy();
+    chart = new Chart($("chart"), {type:"line",
+      data:{labels:d.series.map(x=>x.t), datasets:[{data:d.series.map(x=>x.v), borderColor:"#ff441f", borderWidth:1.5, pointRadius:0, fill:true, backgroundColor:"rgba(255,68,31,.08)"}]},
+      options:{maintainAspectRatio:false, animation:false, interaction:{mode:"index",intersect:false},
+        plugins:{legend:{display:false}}, scales:{x:{ticks:{maxTicksLimit:10}}, y:{ticks:{callback:short}}}}});
+  }
+
+  const hours = [...new Set(d.heatmap.map(x=>x.hour))].sort((a,b)=>a-b);
+  const days = [...new Set(d.heatmap.map(x=>x.date))];
+  const map = Object.fromEntries(d.heatmap.map(x=>[x.date+"|"+x.hour, x.v]));
+  const max = Math.max(1, ...d.heatmap.map(x=>x.v));
+  $("heat").replaceChildren(row(["Día", ...hours], "th"), ...days.map(day => {
+    const tr = el("tr"); tr.append(el("th", day.slice(5)));
+    hours.forEach(h => { const v = map[day+"|"+h]; const td = el("td");
+      if (v !== undefined) { td.style.background = `rgba(255,68,31,${0.05 + 0.95*v/max})`; td.title = `${day} ${h}:00 → ${nf.format(v)}`; }
+      tr.append(td); });
+    return tr;
+  }));
+
+  $("inc").replaceChildren(row(["Fecha","Inicio","Fin","Minutos","Caída máx.","Tienda-minutos perdidos"],"th"),
+    ...(d.incidents.length ? d.incidents.slice(0,10).map(i => row([i.fecha, i.inicio, i.fin, i.duracion_min, i.caida_maxima_pct+" %", short(i.tienda_minutos_perdidos)]))
+      : [row(["Sin incidentes en este filtro","","","","",""])]));
+}
+
+const history = [];
+function say(text, cls) { const m = el("div", text, "msg " + (cls||"")); $("log").append(m); $("log").scrollTop = 1e9; return m; }
+async function ask(question) {
+  say(question, "me"); const wait = say("Consultando…"); $("send").disabled = true;
+  try {
+    const r = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question, history})});
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    wait.textContent = d.answer;
+    const det = el("details"); det.append(el("summary", {ia:"Respuesta con IA", parcial:"Pregunta interpretada por IA, texto sin IA", reglas:"Respaldo sin IA"}[d.source] + " · ver cálculo"), el("div", JSON.stringify({consulta:d.query, resultado:d.result})));
+    wait.append(det);
+    history.push("Usuario: "+question, "Asistente: "+d.answer.slice(0,300)); history.splice(0, history.length-6);
+  } catch { wait.textContent = "No pude responder. Intenta de nuevo."; }
+  finally { $("send").disabled = false; $("log").scrollTop = 1e9; }
+}
+$("form").onsubmit = e => { e.preventDefault(); if ($("send").disabled) return; ask($("q").value); $("q").value = ""; };
+["¿Cuál fue la peor caída?", "Compara el 9 y el 10 de febrero", "¿Qué día tuvo mejor disponibilidad?"].forEach(t => {
+  const b = el("button", t, "chip"); b.type = "button"; b.onclick = () => $("send").disabled || ask(t); $("chips").append(b);
+});
+
+(async () => {
+  const dates = await (await fetch("/api/dates")).json();
+  for (const id of ["from","to"]) dates.forEach(d => $(id).add(new Option(d.slice(5), d)));
+  for (const id of ["hf","ht"]) for (let h=0; h<24; h++) $(id).add(new Option(String(h).padStart(2,"0")+":00", h));
+  $("from").value = dates[0]; $("to").value = dates.at(-1); $("ht").value = 23;
+  ["from","to","hf","ht"].forEach(id => $(id).onchange = load);
+  load();
+})();
+</script>
+</body>
+</html>

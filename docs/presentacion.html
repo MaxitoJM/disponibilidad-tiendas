@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disponibilidad de tiendas: presentación</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;color:#1f1f24;background:#fff;scroll-snap-type:y mandatory;overflow-y:scroll;height:100vh}
+  section{height:100vh;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:5vw;border-left:12px solid #ff441f}
+  h1{font-size:clamp(28px,4.2vw,54px);margin:0 0 20px}
+  li,p,td,th{font-size:clamp(16px,1.9vw,27px);line-height:1.55}
+  td,th{text-align:left;padding:6px 18px 6px 0;vertical-align:top}
+  @media print{body{height:auto;overflow:visible}section{height:auto;min-height:95vh;break-after:page}}
+</style>
+</head>
+<body>
+<section><h1>Disponibilidad de tiendas: ver y preguntar</h1><p>Dashboard + chatbot · Maximiliano Jaramillo · Prueba AI Interns, 22 de diciembre de 2026</p></section>
+<section><h1>Lo primero: entender el dato</h1><ul><li>201 CSV → 67.141 puntos, cada 10 s, del 1 al 11 de febrero</li><li>Una sola serie agregada: <b>no hay tiendas individuales ni zonas</b></li><li>Por eso el producto responde "cuándo y cuánto", y dice que no sabe "cuál tienda" ni "por qué"</li></ul></section>
+<section><h1>El hallazgo</h1><ul><li><b>10 de febrero, 15:26 a 16:39: hasta −70,9 % durante 74 minutos</b></li><li>Segunda caída: 8 de febrero, 18:32 a 18:38 (−44 %)</li><li>Demo en vivo</li></ul></section>
+<section><h1>Arquitectura</h1><p>CSV → limpieza → cálculos en Python → FastAPI → dashboard</p><ul><li>Chatbot: la IA <b>entiende</b>, el código <b>calcula</b>, la IA <b>redacta</b></li><li>Si la IA falla, reglas y texto generado por código</li><li>Cada respuesta muestra su cálculo</li></ul></section>
+<section><h1>Herramientas de IA: cuáles, cómo y por qué</h1><table>
+<tr><th>Herramienta</th><th>Cómo</th><th>Por qué</th></tr>
+<tr><td>Claude Code (Claude Sonnet 5.6)</td><td>Explorar datos, escribir código y pruebas, revisar en navegador</td><td>Trabaja sobre el proyecto y verifica lo que escribe</td></tr>
+<tr><td>Gemini 3.5 Flash-Lite</td><td>Interpreta la pregunta y redacta</td><td>Capa gratuita, salida JSON con esquema</td></tr>
+<tr><td>Gemini 3.8 Flash</td><td>Respaldo</td><td>Si el principal falla</td></tr>
+</table></section>
+<section><h1>Cómo trabajé</h1><ul><li>Antes de la prueba preparé una plantilla (FastAPI + IA con respaldo)</li><li>Entender datos → alcance → diseño → construir → probar → desplegar</li><li>La IA escribió la mayor parte del código; revisé resultados y corregimos fallos</li><li>Ejemplo: con Gemini saturado el chat mostraba JSON crudo; ahora redacta el código</li></ul></section>
+<section><h1>Calidad</h1><ul><li>8 pruebas automáticas</li><li>Evaluación del chatbot: IA disponible en 9 de 10 preguntas; 9 de 9 consultas correctas</li><li>Llave fuera del repositorio, entradas limitadas, la IA no ejecuta código</li></ul></section>
+<section><h1>Límites y siguientes pasos</h1><ul><li>Hoy: 7 a 17 s por respuesta, sin autenticación, 11 días de datos</li><li>Siguiente: alertas automáticas de caídas en tiempo real</li><li>Datos por tienda y zona para responder "dónde" y "por qué"</li><li>Modelo de pago para latencia estable</li></ul></section>
+</body>
+</html>
